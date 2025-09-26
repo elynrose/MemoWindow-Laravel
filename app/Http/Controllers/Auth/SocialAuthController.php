@@ -92,6 +92,10 @@ class SocialAuthController extends Controller
             ]);
 
             // Create default subscription for new user
+            if (!$newUser->firebase_uid) {
+                $newUser->update(['firebase_uid' => 'google_' . $newUser->id]); // Temporary UID for Google users
+            }
+            
             $newUser->subscription()->create([
                 'firebase_uid' => $newUser->firebase_uid,
                 'plan_type' => 'basic',

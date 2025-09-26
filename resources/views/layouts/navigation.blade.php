@@ -15,6 +15,21 @@
                     <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
                         {{ __('Dashboard') }}
                     </x-nav-link>
+                    <x-nav-link :href="route('memories.index')" :active="request()->routeIs('memories.*')">
+                        {{ __('Memories') }}
+                    </x-nav-link>
+                    <x-nav-link :href="route('voice-clones.index')" :active="request()->routeIs('voice-clones.*')">
+                        🎤 {{ __('Voice Clones') }}
+                    </x-nav-link>
+                    <x-nav-link :href="route('orders.index')" :active="request()->routeIs('orders.*')">
+                        📦 {{ __('Orders') }}
+                    </x-nav-link>
+                    
+                    @if(Auth::user()->is_admin)
+                        <x-nav-link :href="route('admin.dashboard')" :active="request()->routeIs('admin.*')">
+                            🛠️ {{ __('Admin') }}
+                        </x-nav-link>
+                    @endif
                 </div>
             </div>
 
@@ -70,6 +85,21 @@
             <x-responsive-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
                 {{ __('Dashboard') }}
             </x-responsive-nav-link>
+            <x-responsive-nav-link :href="route('memories.index')" :active="request()->routeIs('memories.*')">
+                {{ __('Memories') }}
+            </x-responsive-nav-link>
+            <x-responsive-nav-link :href="route('voice-clones.index')" :active="request()->routeIs('voice-clones.*')">
+                🎤 {{ __('Voice Clones') }}
+            </x-responsive-nav-link>
+            <x-responsive-nav-link :href="route('orders.index')" :active="request()->routeIs('orders.*')">
+                📦 {{ __('Orders') }}
+            </x-responsive-nav-link>
+            
+            @if(Auth::user()->is_admin)
+                <x-responsive-nav-link :href="route('admin.dashboard')" :active="request()->routeIs('admin.*')">
+                    🛠️ {{ __('Admin') }}
+                </x-responsive-nav-link>
+            @endif
         </div>
 
         <!-- Responsive Settings Options -->

@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Waveform Generation Test</title>
+</head>
+<body>
+    <h1>Waveform Generation Test</h1>
+    <input type="file" id="audioFile" accept="audio/*">
+    <br><br>
+    <canvas id="testCanvas" width="800" height="600" style="border: 1px solid #ccc;"></canvas>
+    <br><br>
+    <button onclick="testWaveform()">Generate Test Waveform</button>
+    <br><br>
+    <div id="output"></div>
+    
+    <script>
+        async function testWaveform() {
+            const file = document.getElementById('audioFile').files[0];
+            if (!file) {
+                alert('Please select an audio file first');
+                return;
+            }
+            
+            try {
+                console.log('Starting waveform generation test...');
+                const waveformBlob = await generateWaveformFromAudio(file, 'Test Audio');
+                
+                if (waveformBlob) {
+                    console.log('Waveform generated successfully!', waveformBlob);
+                    
+                    // Display the generated waveform
+                    const img = document.createElement('img');
+                    img.src = URL.createObjectURL(waveformBlob);
+                    img.style.maxWidth = '100%';
+                    img.style.border = '1px solid #333';
+                    
+                    const output = document.getElementById('output');
+                    output.innerHTML = '<h3>Generated Waveform:</h3>';
+                    output.appendChild(img);
+                } else {
+                    console.error('No waveform blob generated');
+                    document.getElementById('output').innerHTML = '<p style="color: red;">Failed to generate waveform</p>';
+                }
+            } catch (error) {
+                console.error('Waveform generation failed:', error);
+                document.getElementById('output').innerHTML = '<p style="color: red;">Error: ' + error.message + '</p>';
+            }
+        }
+        
+        // Copy the waveform generation functions from the main create form
+        async function generateWaveformFromAudio(audioFile, title = 'Untitled Memory') {
+            try {
+                console.log('Starting waveform generation for:', audioFile.name);
+                
+                // Create audio context and decode audio data
+                const arrayBuffer = await audioFile.arrayBuffer();
+                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                const audioBuffer = await audioContext.decodeAudioData(arrayBuffer);
+                
+                // Generate waveform peaks
+                const peaks = computePeaksFromBuffer(audioBuffer, 800); // 800 points for good resolution
+                
+                // Create high-quality canvas for waveform
+                const canvas = document.createElement('canvas');
+                const W = 1200; // Width for good quality
+                const H = 800;  // Height for good quality
+                canvas.width = W;
+                canvas.height = H;
+                const ctx = canvas.getContext('2d');
+                
+                // Enable high-quality rendering
+                ctx.imageSmoothingEnabled = true;
+                ctx.imageSmoothingQuality = 'high';
+                
+                // White background
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, W, H);
+                
+                // Calculate layout
+                const titleHeight = Math.floor(H * 0.15); // 15% for title
+                const padding = Math.floor(W * 0.05); // 5% padding
+                const qrSize = Math.floor(H * 0.15); // QR code size
+                
+                const waveformArea = {
+                    x: padding,
+                    y: titleHeight + padding,
+                    width: W - (padding * 2),
+                    height: H - titleHeight - qrSize - (padding * 3)
+                };
+                
+                // Draw title
+                ctx.fillStyle = '#1a1a1a';
+                const fontSize = Math.floor(W * 0.04);
+                ctx.font = `bold ${fontSize}px system-ui, -apple-system, sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                
+                // Word wrap title
+                const maxTitleWidth = W - (padding * 2);
+                const lines = wrapText(ctx, title, maxTitleWidth);
+                const lineHeight = fontSize * 1.2;
+                const titleStartY = titleHeight / 2 - ((lines.length - 1) * lineHeight / 2);
+                
+                lines.forEach((line, index) => {
+                    ctx.fillText(line, W / 2, titleStartY + (index * lineHeight));
+                });
+                
+                // Draw waveform
+                ctx.fillStyle = '#2563eb'; // Blue color
+                const waveformPad = waveformArea.height * 0.1;
+                
+                function yMap(v) {
+                    return waveformArea.y + waveformArea.height - waveformPad - (v + 1) / 2 * (waveformArea.height - 2 * waveformPad);
+                }
+                
+                const barWidth = Math.max(1, Math.floor(waveformArea.width / peaks.min.length * 0.8));
+                
+                for (let x = 0; x < waveformArea.width; x += barWidth + 1) {
+                    const peakIndex = Math.floor(x * peaks.min.length / waveformArea.width);
+                    const y1 = yMap(peaks.max[peakIndex] || 0);
+                    const y2 = yMap(peaks.min[peakIndex] || 0);
+                    const height = Math.max(2, y2 - y1);
+                    
+                    ctx.fillRect(waveformArea.x + x, y1, barWidth, height);
+                }
+                
+                // Add QR code placeholder
+                const qrX = padding;
+                const qrY = H - qrSize - padding;
+                
+                ctx.fillStyle = '#f3f4f6';
+                ctx.fillRect(qrX, qrY, qrSize, qrSize);
+                ctx.strokeStyle = '#d1d5db';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(qrX, qrY, qrSize, qrSize);
+                
+                // QR placeholder text
+                ctx.fillStyle = '#6b7280';
+                ctx.font = '14px system-ui';
+                ctx.textAlign = 'center';
+                ctx.fillText('QR Code', qrX + qrSize/2, qrY + qrSize/2 - 8);
+                ctx.fillText('(Generated)', qrX + qrSize/2, qrY + qrSize/2 + 8);
+                
+                // Add MemoWindow branding
+                ctx.fillStyle = '#9ca3af';
+                ctx.font = '16px system-ui';
+                ctx.textAlign = 'right';
+                ctx.textBaseline = 'bottom';
+                ctx.fillText('MemoWindow', W - padding, H - padding/2);
+                
+                // Convert canvas to blob
+                return new Promise((resolve) => {
+                    canvas.toBlob(resolve, 'image/png', 1.0);
+                });
+                
+            } catch (error) {
+                console.error('Waveform generation error:', error);
+                throw error;
+            }
+        }
+        
+        function computePeaksFromBuffer(audioBuffer, width) {
+            const channels = audioBuffer.numberOfChannels;
+            let audioData;
+            
+            if (channels === 1) {
+                audioData = audioBuffer.getChannelData(0);
+            } else {
+                // Mix multiple channels to mono
+                const length = audioBuffer.length;
+                audioData = new Float32Array(length);
+                for (let i = 0; i < length; i++) {
+                    let sum = 0;
+                    for (let ch = 0; ch < channels; ch++) {
+                        sum += audioBuffer.getChannelData(ch)[i];
+                    }
+                    audioData[i] = sum / channels;
+                }
+            }
+            
+            const hop = Math.max(1, Math.floor(audioBuffer.length / width));
+            const min = new Float32Array(width);
+            const max = new Float32Array(width);
+            
+            for (let x = 0; x < width; x++) {
+                const start = x * hop;
+                const end = Math.min((x + 1) * hop, audioBuffer.length);
+                let minVal = 1.0;
+                let maxVal = -1.0;
+                
+                for (let i = start; i < end; i++) {
+                    const val = audioData[i];
+                    if (val < minVal) minVal = val;
+                    if (val > maxVal) maxVal = val;
+                }
+                
+                min[x] = minVal;
+                max[x] = maxVal;
+            }
+            
+            return { min, max };
+        }
+        
+        function wrapText(ctx, text, maxWidth) {
+            const words = text.split(' ');
+            const lines = [];
+            let currentLine = words[0];
+            
+            for (let i = 1; i < words.length; i++) {
+                const word = words[i];
+                const width = ctx.measureText(currentLine + ' ' + word).width;
+                if (width < maxWidth) {
+                    currentLine += ' ' + word;
+                } else {
+                    lines.push(currentLine);
+                    currentLine = word;
+                }
+            }
+            lines.push(currentLine);
+            
+            return lines;
+        }
+    </script>
+</body>
+</html>

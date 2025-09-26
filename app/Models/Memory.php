@@ -65,15 +65,22 @@ class Memory extends Model
     protected $fillable = [
         'firebase_uid',
         'title',
+        'description',
         'original_name',
         'image_url',
         'audio_url',
         'qr_url',
         'play_url',
         'unique_id',
+        'custom_url',
         'metadata',
         'is_public',
         'play_count',
+        'waveform_color',
+        'background_color',
+        'text_color',
+        'font_family',
+        'font_weight',
     ];
 
     /**

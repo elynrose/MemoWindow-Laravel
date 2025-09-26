@@ -13,14 +13,17 @@
 
         <!-- Scripts -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
+        
+        <!-- Firebase Authentication Script -->
+        <script type="module" src="{{ asset('js/firebase-auth.js') }}"></script>
     </head>
-    <body class="font-sans antialiased">
-        <div class="min-h-screen bg-gray-100">
+    <body class="font-sans antialiased bg-gradient-to-br from-gray-50 to-gray-100" data-user-id="{{ Auth::id() }}" data-authenticated="{{ Auth::check() ? 'true' : 'false' }}">
+        <div class="min-h-screen">
             @include('layouts.navigation')
 
             <!-- Page Heading -->
             @isset($header)
-                <header class="bg-white shadow">
+                <header class="bg-white/80 backdrop-blur-sm shadow-sm border-b border-gray-200">
                     <div class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
                         {{ $header }}
                     </div>
@@ -28,9 +31,12 @@
             @endisset
 
             <!-- Page Content -->
-            <main>
+            <main class="animate-fade-in">
                 {{ $slot }}
             </main>
         </div>
+        
+        <!-- Scripts -->
+        @stack('scripts')
     </body>
 </html>
